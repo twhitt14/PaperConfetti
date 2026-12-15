@@ -1,0 +1,80 @@
+name: Recover unavailable Mac
+run-name: Check Mac availability for ${{ github.event.workflow_run.head_branch }} at ${{ github.event.workflow_run.head_sha }}
+
+on:
+  workflow_run:
+    workflows: [Package and example]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  inspect:
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.run_attempt == 1 &&
+      contains(fromJSON('["cancelled","failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+    outputs:
+      ref: ${{ steps.capacity.outputs.ref }}
+    steps:
+      - id: capacity
+        name: Check GitHub's runner allocation record
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json, os, re, subprocess
+          from pathlib import Path
+
+          def api(path):
+              return json.loads(subprocess.check_output(
+                  ['gh', 'api', f"repos/{os.environ['GITHUB_REPOSITORY']}/{path}"]))
+
+          def recovery_ref(run):
+              name = run['head_branch'] or ''
+              if name in ('dev', 'main'):
+                  ref = 'heads/' + name
+              elif re.fullmatch(r'\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?', name):
+                  ref = 'tags/' + name
+              else:
+                  return
+              jobs = api(f"actions/runs/{run['id']}/attempts/1/jobs")['jobs']
+              if len(jobs) != 1:
+                  return
+              job = jobs[0]
+              if (job['name'] != 'Pinned Xcode' or job.get('runner_name') or job.get('steps')
+                      or job['conclusion'] not in ('failure', 'cancelled')):
+                  return
+              annotations = api(f"check-runs/{job['id']}/annotations")
+              reason = 'The job was not acquired by Runner of type hosted even after multiple attempts'
+              if not any(a['message'].strip() == reason for a in annotations):
+                  return
+              if api('commits/refs/' + ref)['sha'] != run['head_sha']:
+                  return
+              if api(f"actions/runs/{run['id']}")['run_attempt'] == 1:
+                  return 'refs/' + ref
+
+          run = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())['workflow_run']
+          ref = recovery_ref(run)
+          if ref:
+              print('No Mac was assigned. Retrying once at', run['head_sha'])
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                  print('ref=' + ref, file=output)
+          else:
+              print('No automatic retry.')
+
+  retry:
+    needs: inspect
+    if: needs.inspect.outputs.ref != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      recovery_ref: ${{ needs.inspect.outputs.ref }}

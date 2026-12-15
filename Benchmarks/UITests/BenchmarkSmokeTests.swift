@@ -14,6 +14,14 @@ final class BenchmarkSmokeTests: XCTestCase {
 }
 
 final class RendererStudyTests: XCTestCase {
+    // Hosted simulator taps can take seconds to settle. Require this exact renderer's
+    // playback state, then still verify that the overlay accepted a real tap in flight.
+    private func waitForFlight(_ scenario: String, in app: XCUIApplication) {
+        let playing = NSPredicate(format: "label BEGINSWITH %@", scenario + " • ")
+        expectation(for: playing, evaluatedWith: app.staticTexts["study-status"])
+        waitForExpectations(timeout: 30)
+    }
+
     func testStartupInterruptionDoesNotPoisonMeasurements() {
         let app = XCUIApplication()
         app.launchArguments = ["--study=emitter-180", "--study-rounds=1", "--autostart",
@@ -78,27 +86,24 @@ final class RendererStudyTests: XCTestCase {
         app.buttons["study-stop"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.staticTexts["study-status"].label.contains("Animation stopped"))
         replay.tap()
-        expectation(for: NSPredicate(format: "label BEGINSWITH %@", "emitter-720"), evaluatedWith: app.staticTexts["study-status"])
-        waitForExpectations(timeout: 5)
+        waitForFlight("emitter-720", in: app)
         app.buttons["study-tap"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertEqual(app.staticTexts["study-active-taps"].label, "Taps during flight: 1")
         app.buttons["study-next"].tap()
-        expectation(for: NSPredicate(format: "label BEGINSWITH %@", "paper-720"), evaluatedWith: app.staticTexts["study-status"])
-        waitForExpectations(timeout: 5)
+        waitForFlight("paper-720", in: app)
         app.buttons["study-tap"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertEqual(app.staticTexts["study-active-taps"].label, "Taps during flight: 2")
     }
 
     func testAllRendererOverlaysPassThroughRealTapsAndScrolling() {
         let app = XCUIApplication()
-        app.launchArguments = ["--visual-review", "--study-interaction-test", "--study=paper-720,layers-720,emitter-720,emitter-3d-720"]
+        let scenarios = ["paper-720", "layers-720", "emitter-720", "emitter-3d-720"]
+        app.launchArguments = ["--visual-review", "--study-interaction-test", "--study=" + scenarios.joined(separator: ",")]
         app.launch()
         XCTAssertTrue(app.buttons["study-replay"].waitForExistence(timeout: 10))
-        for index in 0..<4 {
+        for (index, scenario) in scenarios.enumerated() {
             app.buttons["study-replay"].tap()
-            let ready = NSPredicate(format: "NOT (label BEGINSWITH %@)", "Preparing")
-            expectation(for: ready, evaluatedWith: app.staticTexts["study-status"])
-            waitForExpectations(timeout: 5)
+            waitForFlight(scenario, in: app)
             // Do not let XCTest wait until the flight ends before performing the interaction.
             app.buttons["study-tap"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             let tap = app.buttons["study-tap"]
@@ -108,7 +113,7 @@ final class RendererStudyTests: XCTestCase {
             scroll.swipeUp()
             scroll.swipeUp()
             XCTAssertTrue(app.staticTexts["study-scroll-end"].isHittable)
-            if index < 3 { app.buttons["study-next"].tap() }
+            if index + 1 < scenarios.count { app.buttons["study-next"].tap() }
         }
     }
 }

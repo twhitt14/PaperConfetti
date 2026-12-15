@@ -436,7 +436,7 @@ class Runner:
         print('Testing real taps, scrolling, navigation and Reduce Motion…', flush=True)
         run(self.common + ['test-without-building', '-resultBundlePath', self.output / 'Interactions.xcresult',
                           '-only-testing:PaperConfettiBenchmarksUITests'],
-            self.output / 'interactions.log', 600)
+            self.output / 'interactions.log', 900 if self.sim else 600)
 
 
 def main():
@@ -462,11 +462,7 @@ def main():
         if args.simulator_smoke:
             import validate
             udid = validate.simulator()
-            state = json.loads(run(['xcrun', 'simctl', 'list', 'devices', '--json']))['devices']
-            selected = next(d for group in state.values() for d in group if d['udid'] == udid)
-            if selected['state'] != 'Booted':
-                run(['xcrun', 'simctl', 'boot', udid])
-            run(['xcrun', 'simctl', 'bootstatus', udid, '-b'])
+            validate.boot_simulator(udid)
             device = {'name': 'PaperConfetti Example', 'id': udid, 'udid': udid, 'simulator': True}
         else:
             device = select_device(devices, args.device)

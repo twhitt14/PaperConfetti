@@ -6,49 +6,63 @@ on:
     tags: ['*']
   pull_request:
     branches: [dev, main]
+  workflow_call:
+    inputs:
+      recovery_ref:
+        description: Verified source ref for a Mac capacity retry
+        type: string
+        required: true
   workflow_dispatch:
+    inputs:
+      candidate_version:
+        description: Optional Xcode version to evaluate independently
+        type: string
+      candidate_build:
+        description: Exact Apple build number for the candidate
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.workflow }}-${{ github.ref }}
+  group: checks-${{ github.workflow }}-${{ inputs.recovery_ref || github.ref }}-${{ (inputs.candidate_version || inputs.candidate_build) && 'candidate' || 'pinned' }}
   cancel-in-progress: true
 
 jobs:
   validate:
-    name: Xcode ${{ matrix.xcode }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15
-            xcode: '16.4'
-          - runner: macos-26
-            xcode: '26.6'
-    runs-on: ${{ matrix.runner }}
+    name: ${{ (inputs.candidate_version || inputs.candidate_build) && 'Candidate Xcode' || 'Pinned Xcode' }}
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Select Xcode
-        run: sudo xcode-select --switch /Applications/Xcode_${{ matrix.xcode }}.app
-      - name: Test package, example, and documentation
-        run: python3 tools/validate.py
-      - name: Validate profiling automation
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Validate package
+        env:
+          SOURCE_REF: ${{ inputs.recovery_ref || github.ref }}
+          CANDIDATE_VERSION: ${{ inputs.candidate_version }}
+          CANDIDATE_BUILD: ${{ inputs.candidate_build }}
+        shell: bash
         run: |
-          swift test --package-path Benchmarks
-          python3 -m unittest discover -s tools/tests -v
-          python3 tools/profile.py --simulator-smoke
-          python3 tools/compare.py --simulator-smoke
+          if [[ -n "$CANDIDATE_VERSION$CANDIDATE_BUILD" ]]; then
+            python3 tools/ci.py full --candidate "$CANDIDATE_VERSION" "$CANDIDATE_BUILD"
+          elif [[ "$SOURCE_REF" == refs/tags/* ]]; then
+            python3 tools/ci.py tag --tag "${SOURCE_REF#refs/tags/}"
+          elif [[ "$SOURCE_REF" == refs/heads/main || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            python3 tools/ci.py full
+          else
+            python3 tools/ci.py check
+          fi
       - name: Preserve test evidence
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: tests-xcode-${{ matrix.xcode }}
+          name: tests-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            .artifacts/consumer-*/install.log
             .artifacts/validation-*/*.log
+            .artifacts/validation-*/strict-swift6/*.log
             .artifacts/validation-*/*.json
             .artifacts/validation-*/*.xcresult
             .artifacts/profile-*/*.json

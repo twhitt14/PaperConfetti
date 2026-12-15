@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/twhitt14/PaperConfetti/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/twhitt14/PaperConfetti/actions/workflows/ci.yml)
 ![iOS 16 and later](https://img.shields.io/badge/iOS-16%2B-blue)
-![Swift tools 5.9 and later](https://img.shields.io/badge/Swift_tools-5.9%2B-orange)
+![Swift tools 5.9](https://img.shields.io/badge/Swift_tools-5.9-orange)
 
 A dependency-free iOS 16+ confetti package for SwiftUI and UIKit. Thirteen paper
 shapes, custom silhouettes, lifelike tumble, and simple `pop()` and `drop()` methods.
@@ -20,7 +20,8 @@ The device-performance measurements below retain their original version labels.
 
 Add `https://github.com/twhitt14/PaperConfetti.git` in Xcode, selecting the
 **PaperConfetti** product. Use a tagged release for shipping apps. The package
-requires iOS/iPadOS 16+ and Swift tools 5.9+. It has no runtime dependencies.
+supports iOS and iPadOS 16 and later. Its manifest declares Swift tools 5.9.
+It has no runtime dependencies.
 The macOS 13+ target supports core tests; there is no AppKit renderer.
 
 ```swift
@@ -38,7 +39,8 @@ bugs or ask integration questions in [GitHub Issues](https://github.com/twhitt14
 
 Open `Examples/PaperConfettiExample.xcodeproj`, choose **PaperConfettiExample**,
 and run. Simulator needs no signing setup; for an iPhone, choose your own team.
-The example uses the package in this repository and requires Xcode 16+.
+The example uses the package in this repository. The required checks use
+**Xcode 27.2 (27B52)**. See [how we verify new Xcode releases](CONTRIBUTING.md#testing-another-xcode-release).
 
 ## Three lines to celebrate
 
@@ -224,12 +226,12 @@ The example includes shape/palette controls, custom hearts, a top shower, flat/3
 launch speed, Reduce Motion and live touch-through controls. Run:
 
 ```sh
-swift test
-python3 tools/validate.py
+python3 tools/ci.py check
 python3 tools/capture-example.py
 ```
 
-Validation checks core physics, strict Swift 6 compilation targeting iOS 16,
+For a fast local check before pushing, use `python3 tools/ci.py quick`.
+The `check` command includes that coverage and validates core physics, strict Swift 6 compilation targeting iOS 16,
 the iOS package, example interaction, Release builds, and DocC. Public source
 symbols must have documentation comments, documentation warnings fail the build,
 and complete SwiftUI/UIKit examples compile against the public API. The runner uses only the dedicated

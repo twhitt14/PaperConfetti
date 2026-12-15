@@ -18,24 +18,37 @@ visibility as part of a release. [Apple's publishing guide](https://developer.ap
 3. Update the changelog and installation examples for the requested version.
    Package tags are independent of the example app's central 0.1.0 (1) settings;
    do not change app versions just to publish a package.
-4. Run relevant local validation and push `dev`. Require both hosted CI jobs to
-   pass for the exact intended source: physics, iOS renderer/lifecycle, example
-   UI interaction tests, Release builds and DocC.
-5. Integrate `dev` into `main` with `mergemain`; confirm local/remote branches
-   agree and the worktree is clean. Require the main CI run to pass.
-6. Create an annotated semantic version tag such as `0.1.0` on that verified
+4. Run `python3 tools/ci.py full` locally on the intended revision before
+   pushing `dev`. Require the **Pinned Xcode** check for that exact commit.
+   Pushes to `dev` and pull requests run `check` on the pinned toolchain.
+5. Integrate `dev` into `main` with `mergemain`. Confirm local and remote
+   branches agree and the worktree is clean. Require the full `main` check
+   including both simulator benchmark protocols.
+6. Create an annotated semantic version tag such as `1.1.0` on that verified
    commit, then push the tag. Never move an already-published version tag.
-7. Wait for tag CI to pass. Resolve that exact tagged Git URL from a fresh
-   consumer and verify the product/module and bundled attribution build.
+7. Wait for tag CI. It runs the core tests and installs the exact published tag
+   in a fresh SwiftPM consumer, builds the iOS quick start in Release, checks
+   both bundled resources and verifies the downloaded commit matches HEAD.
+   To repeat locally, check out the exact tagged commit and run
+   `python3 tools/ci.py tag --tag 1.1.0` with the published version.
 8. Publish GitHub release notes describing features, requirements, actual
    validation and limitations. Verify the release points to the intended tag.
 
-CI pins action commits, has read-only contents permission, cancels superseded
-branch runs, bounds each job to 40 minutes and retains evidence for seven days.
-The 40-minute ceiling accommodates both complete profiling/interaction passes on
-cold hosted simulators; no test stage is omitted. It never creates tags or
-releases and has no publishing credentials. Use existing
-GitHub authentication for authorized releases; never put tokens in this repository.
+## What happens if a check fails
+
+The Mac job has a 40-minute limit. GitHub retains evidence for seven days.
+All tokens are read-only. No workflow creates a tag or release. The simulator
+startup command retries one recognized service failure once. Builds, failed
+assertions, timeouts, missing toolchains and configuration errors stop the run.
+
+When GitHub reports that a push never received a Mac, **Recover unavailable
+Mac** checks the first attempt, empty runner and steps, exact allocation error
+and current branch or tag. It validates that same commit once in a separate
+run. The original check stays visible. Confirm the recovery run's source
+SHA and actual validation job succeeded. A skipped recovery is no evidence
+of a pass. If a branch rule requires a green check on the original run,
+rerun the original in Actions. There is no automatic recovery for PRs,
+manual runs, superseded revisions, user cancellations or billing problems.
 
 ## Device validation and public discoverability
 
@@ -55,5 +68,5 @@ does not change or deploy Wordie or any other application.
 ## CI configuration references
 
 - [GitHub's Swift workflow guidance](https://docs.github.com/en/actions/tutorials/build-and-test-code/swift)
-- [macOS 15 runner image / Xcode 16.4](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-Readme.md)
-- [macOS 26 runner image / Xcode 26.6](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md)
+- [GitHub's Xcode 27 runner](https://blog.github.com/changelog/2026-10-15-xcode-27-runner-image-generally-available/)
+- [Installed Xcode versions and builds](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md)

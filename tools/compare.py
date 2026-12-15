@@ -172,12 +172,16 @@ def main():
     parser.add_argument('--device'); parser.add_argument('--team')
     parser.add_argument('--list', action='store_true')
     parser.add_argument('--simulator-smoke', action='store_true')
+    parser.add_argument('--scenarios-only', action='store_true',
+                        help='Simulator smoke only. Run the shared UI tests separately with profile.py.')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--visual-review', action='store_true', help='Install/open hands-on replay mode, without Instruments')
     mode.add_argument('--collect-visual', action='store_true', help='Copy saved subjective observations from the installed app, without rebuilding')
     parser.add_argument('--restart', action='store_true', help='Stop an existing repository-owned run before starting this one')
     mode.add_argument('--stop', action='store_true', help='Stop the active comparison without starting another')
     args = parser.parse_args()
+    if args.scenarios_only and (not args.simulator_smoke or args.visual_review or args.collect_visual or args.stop):
+        parser.error('--scenarios-only requires a simulator smoke run')
     if args.suite == 'stress': args.trial_budget = max(15, args.trial_budget)
     cases = [] if args.stop else select_cases(args.suite, args.only)
     if args.visual_review and not args.only and args.suite == 'renderers':
@@ -196,10 +200,7 @@ def main():
         if args.simulator_smoke:
             import validate as validator
             udid = validator.simulator()
-            devices = json.loads(p.run(['xcrun','simctl','list','devices','--json']))['devices']
-            selected = next(d for group in devices.values() for d in group if d['udid']==udid)
-            if selected['state'] != 'Booted': p.run(['xcrun','simctl','boot',udid])
-            p.run(['xcrun','simctl','bootstatus',udid,'-b'])
+            validator.boot_simulator(udid)
             device = {'name':'PaperConfetti Example','id':udid,'udid':udid,'simulator':True}
         else:
             inventory = p.ARTIFACTS / 'study-devices.json'
@@ -256,6 +257,9 @@ def main():
                         try:
                             payload, trace = runner.record(phase, {'timing':'Animation Hitches','cpu':'Time Profiler','memory':'Allocations'}[phase], seconds)
                         except p.ProfileError as error:
+                            # Only a physical trace can fail independently of valid app data.
+                            if args.simulator_smoke:
+                                raise
                             entry['error'] = str(error)
                             saved = part / (phase+'-measurements.json')
                             if not saved.exists(): raise
@@ -280,8 +284,11 @@ def main():
                         if not args.simulator_smoke:
                             print('Cooling for 20 seconds…',flush=True); time.sleep(20)
             runner.output = output
-            runner.interactions()
-            receipt['interactions'] = 'passed'
+            if args.scenarios_only:
+                receipt['interactions'] = 'not run (scenarios only)'
+            else:
+                runner.interactions()
+                receipt['interactions'] = 'passed'
             incomplete = any(r.get('error') or (r['phase']=='timing' and r['hitches']['status']!='available') for r in receipt['recordings'])
             receipt['status'] = ('Simulator automation passed — not device performance evidence' if args.simulator_smoke else
                                  'App measurements complete; some trace evidence unavailable — see recordings' if incomplete else 'Requested recordings and interaction checks complete; see each pass for available metrics')

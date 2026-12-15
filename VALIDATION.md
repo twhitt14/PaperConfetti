@@ -1,5 +1,32 @@
 # Validation and release review
 
+## Pinned CI policy — December 15, 2026
+
+Local checks used Xcode 27.2 (27B52), Swift 6.4.2 and the dedicated
+PaperConfetti Example simulator running iOS 27.2. The package still declares
+Swift tools 5.9. Strict Swift 6 examples targeted iOS 16 at compile time.
+Runtime coverage here is limited to the installed iOS 27.2 simulator.
+
+- The development check and final quick check passed with 23 core tests,
+  12 benchmark planning tests, 49 Python tooling tests, 62 iOS package tests
+  and five example interaction tests. Release builds, both packaged resources,
+  strict examples, all 108 public source symbols and DocC passed.
+- The two additional full-suite protocols ran separately. All 16 benchmark
+  interaction tests passed, including real taps during renderer switches and
+  the 5,760-slot pixel checks. Both simulator scenario suites completed.
+- A fresh iOS consumer resolved the published 1.1.0 tag to
+  `78f190bcb81af7e264db5268400368a3315fa538`, built the public quick start
+  in Release and verified the privacy manifest and third-party notices.
+- Offline tests covered GitHub routing, capacity recovery and refusal to retry
+  ordinary failures. Hosted execution of the new workflow remains unverified.
+  The pinned image label follows [GitHub's runner announcement](https://blog.github.com/changelog/2026-10-15-xcode-27-runner-image-generally-available/).
+  Actionlint 1.7.12 required an exception for this newer label.
+
+Local evidence under `.artifacts/` includes `validation-20261215T214020Z`,
+`profile-20261215T213315Z-f80aa5`, `study-20261215T214300Z-5e7ae6`,
+`consumer-arpuu31y` and `ci-policy/`. These checks make no device performance
+claim.
+
 ## 1.0.0 release review — November 6, 2026
 
 The review covered the public API, all runtime source, resources and licensing,
