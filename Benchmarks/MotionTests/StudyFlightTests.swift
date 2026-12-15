@@ -7,7 +7,8 @@ final class StudyFlightTests: XCTestCase {
         ConfettiBurst(cannons: (0..<5).map {
             ConfettiEmitter(x: Double($0) * 80 + 40, y: 500, delay: Double($0) * 0.1,
                             count: count / 5, angle: 90, spread: 40)
-        }, seed: seed, radius: 130, fall: 320, size: 10, shapes: ConfettiShape.festive)
+        }, seed: seed, radius: 130, fall: 320, size: 10, shapes: ConfettiShape.festive,
+        motion: StudyFlight.parabolicMotion)
     }
     func testApexHasContinuousPositionAndVelocityWithoutDwell() {
         for p in burst().particles(paletteCount: 3) {

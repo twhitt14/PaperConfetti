@@ -15,6 +15,11 @@ subsequent package build.
 
 This study extends the [physical profiling protocol](PROFILING.md).
 
+The v5 renderer comparison explicitly uses the parabolic launch curve to
+keep its original velocity and time-near-peak measurements reproducible.
+Starting with 1.1, ordinary pops and the separate profiling app’s default
+PaperConfetti scenario use the brisk curve.
+
 ## Run it
 
 Connect and unlock your iPhone by USB, keep Low Power Mode and Reduce Motion off, and let the phone cool. Keep it connected until the Mac prints the final report—not just until the phone says the pass was saved. Use the same device, brightness, refresh-rate settings and charging conditions for repeat comparisons. Stop screen recording, debugger sessions and unrelated profiling tools.

@@ -57,7 +57,7 @@ struct StudyScenario: Decodable, Identifiable {
                             y: Double(canvas.height) * 0.62, delay: Double($0) * 0.1,
                             count: count / 5, angle: 90, spread: 40)
         }, seed: seed, radius: 130, fall: 320, size: size, shapes: shapeSet,
-        fallSpeedRange: uniformSpeed ? 1...1 : 0.75...1.35)
+        fallSpeedRange: uniformSpeed ? 1...1 : 0.75...1.35, motion: StudyFlight.parabolicMotion)
         if !tumble { burst.motion.tumble = 0...0 }
         if !flutter { burst.motion.flutter = 0 }
         if ProcessInfo.processInfo.arguments.contains("--study-interaction-test") {

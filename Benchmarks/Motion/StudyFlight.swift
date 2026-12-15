@@ -3,6 +3,14 @@ import Foundation
 
 /// Adapter around the production 0.2 flight; no second physics implementation.
 struct StudyFlight {
+    // The v5 study measures a quadratic rise. Its analytic velocity and
+    // legacy comparison must use that same trajectory across releases.
+    static var parabolicMotion: ConfettiMotion {
+        var motion = ConfettiMotion()
+        motion.launchCurve = .parabolic
+        return motion
+    }
+
     let particle: ConfettiParticle
     init(_ p: ConfettiParticle) { particle = p }
     var dx: Double { particle.dx }

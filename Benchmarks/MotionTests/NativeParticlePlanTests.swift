@@ -7,7 +7,8 @@ final class NativeParticlePlanTests: XCTestCase {
         ConfettiBurst(cannons: (0..<5).map {
             ConfettiEmitter(x: Double($0) * 80 + 40, y: 500, delay: Double($0) * 0.1,
                             count: 144, angle: 90, spread: 40)
-        }, seed: seed, radius: 130, fall: 320, size: 10, shapes: ConfettiShape.festive).particles(paletteCount: 3)
+        }, seed: seed, radius: 130, fall: 320, size: 10, shapes: ConfettiShape.festive,
+        motion: StudyFlight.parabolicMotion).particles(paletteCount: 3)
     }
     private func identity(_ p: ConfettiParticle) -> String { "\(p.delay):\(p.phase):\(p.dx):\(p.dy)" }
 
