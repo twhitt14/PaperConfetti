@@ -8,10 +8,10 @@ A dependency-free iOS 16+ confetti package for SwiftUI and UIKit. Thirteen paper
 shapes, custom silhouettes, lifelike tumble, and simple `pop()` and `drop()` methods.
 Core Animation handles flight while your interface keeps responding.
 
-**Version 1.0.0** establishes the stable public API: cannons and showers, custom
-shapes, source-view origins, flat/3D appearances, and explicit completion outcomes.
-Existing 0.4 integrations keep their method names. iOS 16 remains supported;
-see the [migration guide](Documentation/MIGRATION.md) for earlier releases.
+**Version 1.1.0** gives pops a brisk launch. The paper slows as it rises and
+keeps drifting outward as it starts to fall. Existing calls get this motion
+automatically. For the original trajectory, set `configuration.motion.launchCurve`
+to `.parabolic`. See the [migration guide](Documentation/MIGRATION.md) for earlier releases.
 The device-performance measurements below retain their original version labels.
 
 <img src="Documentation/showcase.png" width="320" alt="PaperConfetti example with a colorful burst over tappable controls">
@@ -24,12 +24,12 @@ requires iOS/iPadOS 16+ and Swift tools 5.9+. It has no runtime dependencies.
 The macOS 13+ target supports core tests; there is no AppKit renderer.
 
 ```swift
-.package(url: "https://github.com/twhitt14/PaperConfetti.git", from: "1.0.0")
+.package(url: "https://github.com/twhitt14/PaperConfetti.git", from: "1.1.0")
 ```
 
 Add `.product(name: "PaperConfetti", package: "paperconfetti")` to the target, then
 `import PaperConfetti`. The `from:` requirement allows compatible 1.x releases.
-Use `exact: "1.0.0"` if your app intentionally pins every dependency update.
+Use `exact: "1.1.0"` if your app intentionally pins every dependency update.
 
 The [1.x compatibility contract](Sources/PaperConfetti/PaperConfetti.docc/Compatibility.md)
 covers the documented public API. Internal/testing SPI, exact seeded trajectories,
@@ -110,6 +110,9 @@ reproducible, and repeating the same seed still plays a new event.
 Angles accept `.degrees(...)` or `.radians(...)`: zero points right, 90° up.
 Spread is the full fan width. Distances and sizes use points. Launch distance is
 nominal: a tapering scattered tail softens the blast's outer edge.
+Choose `motion.launchCurve` to shape the rise. The default `.brisk` carries
+the most outward motion through the turn. Try `.glide` or `.gentle` for a
+softer start. Showers ignore the launch curve.
 `launchSpeedMultiplier` changes ascent speed without changing reach, descent or
 cannon spacing. Other motion controls cover launch duration, spin/tumble in
 radians per second, size variation, horizontal flutter and descent fade timing.

@@ -95,8 +95,8 @@ public struct ConfettiMotion: Equatable, Sendable {
         }
     }
 
-    /// The rise and turn of a pop. Defaults to the original parabola. Showers ignore this setting.
-    public var launchCurve: LaunchCurve = .parabolic
+    /// Pops default to a brisk rise with outward drift through the turn. Showers ignore this setting.
+    public var launchCurve: LaunchCurve = .brisk
     /// Multiplies ascent velocity while preserving reach and descent timing, within 0.25–4.
     public var launchSpeedMultiplier: Double
     /// The ascent duration range in seconds before the speed multiplier, within 0.05–4.

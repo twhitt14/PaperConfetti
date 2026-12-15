@@ -11,8 +11,20 @@ final class ConfettiLaunchCurveTests: XCTestCase {
             seed: 171211, radius: 382, fall: 874, fallSpeedRange: 1.75...2.45, motion: motion)
     }
 
+    func testDefaultPopUsesBriskEvenWhenSpeedIsCustomized() {
+        let burst = ConfettiBurst(cannons: [.init(x: 100, y: 500)], seed: 42)
+        XCTAssertEqual(burst.motion.launchCurve, .brisk)
+        XCTAssertEqual(ConfettiMotion(launchSpeedMultiplier: 1.1).launchCurve, .brisk)
+        let pieces = burst.particles(paletteCount: 3)
+        XCTAssertFalse(pieces.isEmpty)
+        XCTAssertTrue(pieces.allSatisfy { $0.launchCurve == .brisk })
+        #if canImport(UIKit)
+        XCTAssertEqual(ConfettiConfiguration.festive.motion.launchCurve, .brisk)
+        XCTAssertEqual(ConfettiConfiguration.subtle.motion.launchCurve, .brisk)
+        #endif
+    }
+
     func testNewCurvesPreserveLaunchAngleAndCarryMomentumThroughTheTurn() {
-        XCTAssertEqual(ConfettiMotion().launchCurve, .parabolic)
         var previous = pop(.parabolic).particles(paletteCount: 5)
         for curve in [ConfettiMotion.LaunchCurve.gentle, .glide, .brisk] {
             let pieces = pop(curve).particles(paletteCount: 5)

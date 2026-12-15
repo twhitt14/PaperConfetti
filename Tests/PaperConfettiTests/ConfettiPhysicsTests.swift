@@ -39,7 +39,9 @@ final class ConfettiPhysicsTests: XCTestCase {
         XCTAssertEqual(particle.y, 500)
     }
     func testParabolicPathHasNoApexHoldAndContinuousPosition() {
-        let particles = ConfettiBurst(cannons: [.init(x: 100, y: 500)], seed: 42).particles(paletteCount: 3)
+        var burst = ConfettiBurst(cannons: [.init(x: 100, y: 500)], seed: 42)
+        burst.motion.launchCurve = .parabolic
+        let particles = burst.particles(paletteCount: 3)
         for p in particles {
             let apex = p.position(at: p.launchDuration).y
             XCTAssertEqual(apex, p.y + p.dy, accuracy: 1e-9)

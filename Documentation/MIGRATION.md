@@ -1,4 +1,10 @@
-# Migrating to 1.0
+# Migrating to 1.1
+
+## From 1.0
+
+Pops use `.brisk` by default. To keep the original rise, set
+`configuration.motion.launchCurve = .parabolic` before calling `pop`.
+The launch curve leaves shower motion and completion timing unchanged.
 
 ## From 0.4
 
@@ -8,7 +14,7 @@ UIKit hosts can be loaded from storyboards. Colors retain color-space/pattern
 identity, and source anchors follow a replacement controller even when the view
 hasn't moved. These are corrections to existing behavior.
 
-Change the dependency requirement to `from: "1.0.0"` to accept compatible 1.x
+Change the dependency requirement to `from: "1.1.0"` to accept compatible 1.x
 updates, or use an exact pin. Testing SPI and exact random trajectories are not
 part of the [stable contract](../Sources/PaperConfetti/PaperConfetti.docc/Compatibility.md).
 

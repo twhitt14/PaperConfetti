@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 — 2026-12-15
+
+- Pops now launch briskly and drift outward through the turn into the fall.
+- Set `ConfettiMotion.launchCurve` to `.gentle`, `.glide`, `.brisk` (the default) or `.parabolic` (the 1.0 trajectory).
+- Sample both sides of the turn for smoother playback. The curves preserve peak height, descent timing and particle lifetime. Showers are unchanged.
+
 ## 1.0.0 — 2026-11-06
 
 - Establish the stable public API and 1.x compatibility contract while retaining iOS 16 and the 0.4 method names. Configurations are now Sendable values.

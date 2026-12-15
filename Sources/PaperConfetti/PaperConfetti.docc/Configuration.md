@@ -25,11 +25,11 @@ config.motion.launchCurve = .glide
 controller.pop(configuration: config)
 ```
 
-The default `.parabolic` stops both axes together. Use `.gentle` for a gradual
-slowdown, `.glide` for a quicker rise with more drift, or `.brisk` for the
-fastest rise and most drift. At the same seed, the curves share the same
-launch direction, peak height, descent timing and final position. Changing
-the curve leaves a shower unchanged.
+The default `.brisk` gives the paper a fast start and lets it keep drifting
+outward as it begins to fall. Choose `.glide` for a softer launch or `.gentle`
+for the most gradual slowdown. Use `.parabolic` for the original 1.0 trajectory.
+For a given seed, each curve preserves the launch direction, peak height,
+descent timing and final position. Showers ignore this setting.
 
 ## Input limits
 
