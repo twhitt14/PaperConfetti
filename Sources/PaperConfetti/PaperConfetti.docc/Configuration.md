@@ -14,6 +14,23 @@ up. Spread is the full fan width. Launch distance is nominal: the softened outer
 tail can travel farther. A shower starts above the top edge and descends at least
 the host height. Its `duration` controls emission, not the entire effect.
 
+## Shaping a pop
+
+Choose a ``ConfettiMotion/LaunchCurve`` to change how quickly the paper
+climbs and how far it drifts sideways through the turn.
+
+```swift
+var config = ConfettiConfiguration.festive
+config.motion.launchCurve = .glide
+controller.pop(configuration: config)
+```
+
+The default `.parabolic` stops both axes together. Use `.gentle` for a gradual
+slowdown, `.glide` for a quicker rise with more drift, or `.brisk` for the
+fastest rise and most drift. At the same seed, the curves share the same
+launch direction, peak height, descent timing and final position. Changing
+the curve leaves a shower unchanged.
+
 ## Input limits
 
 | Setting | Supported behavior |

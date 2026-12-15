@@ -74,6 +74,29 @@ public enum ConfettiAppearance: String, CaseIterable, Sendable {
 
 /// Advanced paper motion. Ordinary callers can keep the lifelike defaults.
 public struct ConfettiMotion: Equatable, Sendable {
+    /// How a pop slows as its paper rises and turns into the fall.
+    public enum LaunchCurve: Sendable, Equatable, CaseIterable {
+        /// The original quadratic rise. Both axes finish their travel together.
+        case parabolic
+        /// A gradual slowdown with a small amount of outward drift at the top.
+        case gentle
+        /// A quick push that rounds into a gliding turn.
+        case glide
+        /// The fastest initial climb, with the most outward drift through the turn.
+        case brisk
+
+        fileprivate var profile: (power: Double, drift: Double)? {
+            switch self {
+            case .parabolic: return nil
+            case .gentle: return (2.45, 0.16)
+            case .glide: return (3.15, 0.33)
+            case .brisk: return (4.15, 0.50)
+            }
+        }
+    }
+
+    /// The rise and turn of a pop. Defaults to the original parabola. Showers ignore this setting.
+    public var launchCurve: LaunchCurve = .parabolic
     /// Multiplies ascent velocity while preserving reach and descent timing, within 0.25–4.
     public var launchSpeedMultiplier: Double
     /// The ascent duration range in seconds before the speed multiplier, within 0.05–4.
@@ -220,7 +243,8 @@ public struct ConfettiMotion: Equatable, Sendable {
                         spin: (random.unit() < 0.5 ? -1 : 1) * random.value(in: motion.spin),
                         tumble: random.value(in: motion.tumble), flutter: motion.flutter,
                         fadeOutStart: motion.fadeOutStart,
-                        shape: shape, color: Int(random.unit() * Double(paletteCount))).softened)
+                        shape: shape, color: Int(random.unit() * Double(paletteCount)),
+                        launchCurve: motion.launchCurve).softened)
             }
         }
         if let region = dropRegion {
@@ -235,7 +259,7 @@ public struct ConfettiMotion: Equatable, Sendable {
                     fall: max(fall, height + p.size * 4), launchDuration: 0,
                     fallDuration: max(0.4, (max(fall, height) / (200 * p.fallSpeed)) * (0.8 + drops.unit() * 0.4)),
                     fallSpeed: p.fallSpeed, size: p.size, phase: p.phase, spin: p.spin, tumble: p.tumble,
-                    flutter: p.flutter, fadeOutStart: p.fadeOutStart, shape: p.shape, color: p.color)
+                    flutter: p.flutter, fadeOutStart: p.fadeOutStart, shape: p.shape, color: p.color, launchCurve: .parabolic)
             }
         }
         return result
@@ -247,16 +271,35 @@ public struct ConfettiMotion: Equatable, Sendable {
         flutter, fadeOutStart: Double
     public let shape: ConfettiShape
     public let color: Int
+    let launchCurve: ConfettiMotion.LaunchCurve
     public var lifetime: Double { launchDuration + fallDuration }
     public var endTime: Double { delay + lifetime }
 
     public func position(at age: Double) -> (x: Double, y: Double) {
         let age = min(lifetime, max(0, age))
         let up = launchDuration > 0 ? min(1, age / launchDuration) : min(1, age / fallDuration)
-        let launch = launchDuration > 0 ? 2 * up - up * up : up
         let down = max(0, (age - launchDuration) / fallDuration)
         let sway = sin(age * 7 + phase) * flutter * sin(age / lifetime * .pi)
-        return (x + dx * launch + sway, y + dy * launch + fall * down * down)
+        guard let profile = launchCurve.profile, launchDuration > 0 else {
+            let launch = launchDuration > 0 ? 2 * up - up * up : up
+            return (x + dx * launch + sway, y + dy * launch + fall * down * down)
+        }
+
+        // At the turn, only the quadratic term contributes acceleration. Match
+        // gravity for upward throws, bounded to keep even shallow shots monotone.
+        let ratio = launchDuration / fallDuration
+        let gravity = dy < 0 ? min(1, fall * ratio * ratio / -dy) : 0
+        let remaining = 1 - up
+        let rise = 1 - gravity * remaining * remaining - (1 - gravity) * pow(remaining, profile.power)
+
+        // Carry part of the outward travel into the fall. Solve for the faster
+        // component's initial slope so both axes leave at the emission angle.
+        let duration = launchDuration + min(launchDuration * 1.2, fallDuration * 0.5)
+        let tail = max(0, 1 - age / duration)
+        let speed = 2 * gravity + (1 - gravity) * profile.power
+        let power = (speed - profile.drift * 2 * launchDuration / duration) / (1 - profile.drift)
+        let outward = 1 - (1 - profile.drift) * pow(remaining, power) - profile.drift * tail * tail
+        return (x + dx * outward + sway, y + dy * rise + fall * down * down)
     }
     public func opacity(at age: Double) -> Double {
         guard age >= 0, age < lifetime else { return 0 }
@@ -284,7 +327,7 @@ public struct ConfettiMotion: Equatable, Sendable {
                     fall: fall, launchDuration: launchDuration,
                     fallDuration: fallDuration * (0.8 + 0.4 * unit(0x6661_6c6c_7469_6d65)),
                     fallSpeed: fallSpeed, size: size, phase: phase, spin: spin, tumble: tumble,
-                    flutter: flutter, fadeOutStart: fadeOutStart, shape: shape, color: color)
+                    flutter: flutter, fadeOutStart: fadeOutStart, shape: shape, color: color, launchCurve: launchCurve)
     }
 
 }

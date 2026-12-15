@@ -185,9 +185,17 @@ struct ConfettiTrack {
             if refine && depth < 7 { let mid = (a + b) / 2; split(a, mid, depth: depth + 1); split(mid, b, depth: depth + 1) }
             else { times.append(b) }
         }
-        let anchors = Array(Set([0, min(0.025, p.launchDuration), p.launchDuration,
-                                 p.launchDuration + p.fallDuration * p.fadeOutStart, p.lifetime])).sorted()
-        for (a,b) in zip(anchors, anchors.dropFirst()) where b > a { split(a,b,depth:0) }
+        var anchors = Set([0, min(0.025, p.launchDuration), p.launchDuration,
+                           p.launchDuration + p.fallDuration * p.fadeOutStart, p.lifetime])
+        if p.launchCurve != .parabolic {
+            // A shallow turn can pass the positional tolerance even when the
+            // linear segments on either side would visibly change velocity.
+            let step = min(1.0 / 60, p.launchDuration / 4, p.fallDuration / 4)
+            anchors.insert(p.launchDuration - step)
+            anchors.insert(p.launchDuration + step)
+        }
+        let ordered = anchors.sorted()
+        for (a, b) in zip(ordered, ordered.dropFirst()) { split(a, b, depth: 0) }
         self.times = times
         positions = times.map { let value = p.position(at: $0); return CGPoint(x: value.x, y: value.y) }
         opacities = times.map { p.opacity(at: $0) }
